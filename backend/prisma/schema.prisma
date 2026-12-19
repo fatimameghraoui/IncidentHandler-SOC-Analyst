@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+enum Source {
+  WAZUH
+  SURICATA
+}
+
+enum AlertStatus {
+  NEW
+  TRIAGED
+  CLOSED
+}
+
+enum IncidentStatus {
+  NEW
+  INVESTIGATING
+  CONTAINED
+  CLOSED
+}
+
+model User {
+  id        Int           @id @default(autoincrement())
+  name      String
+  email     String        @unique
+  password  String
+  role      Role          @default(ANALYST)
+  incidents Incident[]
+  notes     Note[]
+  logs      ActivityLog[]
+  createdAt DateTime      @default(now())
+}
+
+model Alert {
+  id             Int         @id @default(autoincrement())
+  source         Source
+  rule           String
+  level          Int
+  host           String
+  srcIp          String?
+  dstIp          String?
+  raw            Json?
+  status         AlertStatus @default(NEW)
+  aiScore        Float?
+  aiVerdict      String?
+  aiExplain      String?
+  analystVerdict String?
+  incidentId     Int?
+  incident       Incident?   @relation(fields: [incidentId], references: [id])
+  createdAt      DateTime    @default(now())
+}
+
+model Incident {
+  id         Int            @id @default(autoincrement())
+  title      String
+  severity   String
+  status     IncidentStatus @default(NEW)
+  assigneeId Int?
+  assignee   User?          @relation(fields: [assigneeId], references: [id])
+  alerts     Alert[]
+  notes      Note[]
+  createdAt  DateTime       @default(now())
+}
+
+model Note {
+  id         Int      @id @default(autoincrement())
+  text       String
+  incidentId Int
+  incident   Incident @relation(fields: [incidentId], references: [id])
+  authorId   Int
+  author     User     @relation(fields: [authorId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
